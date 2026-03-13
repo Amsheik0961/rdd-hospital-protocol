@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital RDD Response Protocol</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --bg2: #0d1830;
+      --panel: rgba(15, 26, 48, 0.88);
+      --panel-strong: #12213d;
+      --card: rgba(20, 34, 61, 0.92);
+      --card-2: rgba(24, 42, 74, 0.96);
+      --text: #eef4ff;
+      --muted: #b8c7df;
+      --line: #27415f;
+      --accent: #69b5ff;
+      --accent-2: #79f0ca;
+      --warn: #ffcb65;
+      --danger: #ff7676;
+      --safe: #4ddc96;
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+      --shadow-soft: 0 10px 24px rgba(0, 0, 0, 0.18);
+      --radius: 22px;
+      --radius-sm: 16px;
+      --maxw: 1400px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(105,181,255,0.16), transparent 28%),
+        radial-gradient(circle at top left, rgba(121,240,202,0.12), transparent 22%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 20px;
+      border-right: 1px solid rgba(255,255,255,0.06);
+      background: linear-gradient(180deg, rgba(9,16,31,0.96), rgba(12,21,39,0.96));
+      backdrop-filter: blur(12px);
+      z-index: 20;
+    }
+
+    .brand {
+      padding: 20px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .brand::after {
+      content: "";
+      position: absolute;
+      inset: auto -40px -40px auto;
+      width: 160px;
+      height: 160px;
+      background: radial-gradient(circle, rgba(105,181,255,0.22), transparent 65%);
+      pointer-events: none;
+    }
+
+    .brand h1 {
+      margin: 0 0 10px;
+      font-size: 1.18rem;
+      line-height: 1.3;
+    }
+
+    .brand p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.93rem;
+      line-height: 1.6;
+    }
+
+    .quick {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .quick .pill {
+      text-align: center;
+      padding: 10px 8px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .nav-label {
+      margin: 18px 8px 10px;
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+    }
+
+    .nav-btn {
+      width: 100%;
+      padding: 13px 14px;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      color: var(--text);
+      cursor: pointer;
+      transition: 0.25s ease;
+      font-size: 0.95rem;
+      margin: 6px 0;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255,255,255,0.04);
+      border-color: rgba(255,255,255,0.08);
+      transform: translateX(2px);
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(105,181,255,0.18), rgba(121,240,202,0.08));
+      border-color: rgba(105,181,255,0.45);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
+    }
+
+    .mobile-topbar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: 14px 16px;
+      background: rgba(8, 17, 31, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .mobile-topbar button {
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .mobile-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .sidebar-overlay {
+      display: none;
+    }
+
+    .main {
+      min-width: 0;
+      padding: 26px;
+    }
+
+    .container {
+      max-width: var(--maxw);
+      margin: 0 auto;
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .status-chip {
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+    }
+
+    .page {
+      display: none;
+      animation: pageIn 0.45s ease;
+    }
+
+    .page.active { display: block; }
+
+    @keyframes pageIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 28px;
+      border-radius: 28px;
+      background: linear-gradient(140deg, rgba(22,39,69,0.98), rgba(17,30,55,0.94));
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .hero::before,
+    .hero::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(6px);
+    }
+
+    .hero::before {
+      width: 240px;
+      height: 240px;
+      right: -60px;
+      top: -60px;
+      background: radial-gradient(circle, rgba(105,181,255,0.22), transparent 62%);
+      animation: pulse 8s ease-in-out infinite;
+    }
+
+    .hero::after {
+      width: 220px;
+      height: 220px;
+      left: -60px;
+      bottom: -60px;
+      background: radial-gradient(circle, rgba(121,240,202,0.16), transparent 64%);
+      animation: pulse 10s ease-in-out infinite reverse;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.08); opacity: 0.82; }
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--accent-2);
+      font-size: 0.82rem;
+      margin-bottom: 14px;
+    }
+
+    .hero h2 {
+      margin: 0 0 12px;
+      font-size: clamp(1.8rem, 3vw, 2.8rem);
+      line-height: 1.15;
+      max-width: 980px;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 1rem;
+      max-width: 1000px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(8px);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(105,181,255,0.24);
+      box-shadow: var(--shadow);
+    }
+
+    .card h3, .card h4 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+
+    .card p, .card li {
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .card ul, .card ol {
+      margin: 10px 0 0 18px;
+      padding: 0;
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .metric strong {
+      font-size: 1.45rem;
+      line-height: 1;
+    }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .flow-box {
+      min-width: 160px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      text-align: center;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .arrow {
+      color: var(--accent);
+      font-size: 1.25rem;
+      font-weight: 900;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 58px 1fr;
+      gap: 16px;
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+      margin-top: 12px;
+    }
+
+    .step:first-child { margin-top: 0; }
+
+    .step-num {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: white;
+      background: linear-gradient(135deg, rgba(105,181,255,0.95), rgba(62,126,255,0.85));
+      box-shadow: 0 12px 24px rgba(62,126,255,0.22);
+      flex-shrink: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .callout {
+      margin-top: 14px;
+      padding: 15px 16px;
+      border-radius: 18px;
+      border-left: 5px solid var(--accent);
+      background: rgba(105,181,255,0.1);
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .callout.warn {
+      border-left-color: var(--warn);
+      background: rgba(255,203,101,0.1);
+    }
+
+    .callout.danger {
+      border-left-color: var(--danger);
+      background: rgba(255,118,118,0.1);
+    }
+
+    .callout.safe {
+      border-left-color: var(--safe);
+      background: rgba(77,220,150,0.1);
+    }
+
+    .protocol-ribbon {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .protocol-ribbon .box {
+      padding: 14px 12px;
+      border-radius: 16px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.025));
+      border: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.02);
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      line-height: 1.6;
+    }
+
+    th {
+      background: rgba(255,255,255,0.04);
+      font-size: 0.92rem;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .accordion {
+      margin-top: 14px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.02);
+    }
+
+    details {
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    details:last-child { border-bottom: none; }
+
+    summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 16px 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+
+    .summary-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,0.06);
+      color: var(--accent);
+      font-weight: 800;
+      transition: transform 0.25s ease;
+      flex-shrink: 0;
+    }
+
+    details[open] .summary-icon { transform: rotate(45deg); }
+
+    .details-body {
+      padding: 0 18px 18px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .decision {
+      display: grid;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .decision .node {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      position: relative;
+    }
+
+    .decision .node strong { display: block; margin-bottom: 6px; }
+
+    .timeline {
+      position: relative;
+      margin-top: 8px;
+      padding-left: 24px;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: linear-gradient(180deg, var(--accent), rgba(121,240,202,0.4));
+    }
+
+    .timeline-item {
+      position: relative;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      left: -22px;
+      top: 18px;
+      box-shadow: 0 0 0 5px rgba(105,181,255,0.12);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .kpi {
+      padding: 18px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.025));
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .kpi .label {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 8px;
+    }
+
+    .kpi .value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .footer-nav {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+
+    .footer-nav button {
+      padding: 12px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.09);
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.03));
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: 0.2s ease;
+    }
+
+    .footer-nav button:hover {
+      transform: translateY(-2px);
+      border-color: rgba(105,181,255,0.32);
+    }
+
+    .section-gap { margin-top: 18px; }
+
+    .tiny {
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 1180px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: min(86vw, 360px);
+        transform: translateX(-100%);
+        transition: transform 0.28s ease;
+        z-index: 60;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.45);
+        z-index: 50;
+      }
+      .sidebar-overlay.show { display: block; }
+      .mobile-topbar { display: flex; }
+      .main { padding: 16px; }
+      .two, .three, .four, .kpi-grid, .protocol-ribbon { grid-template-columns: 1fr; }
+      .protocol-ribbon { display: grid; }
+    }
+
+    @media (max-width: 760px) {
+      .hero { padding: 22px 18px; border-radius: 22px; }
+      .card { padding: 16px; border-radius: 18px; }
+      .step { grid-template-columns: 48px 1fr; gap: 12px; padding: 14px; }
+      .step-num { width: 48px; height: 48px; font-size: 1rem; }
+      .flow { flex-direction: column; align-items: stretch; }
+      .arrow { align-self: center; transform: rotate(90deg); }
+      .flow-box { width: 100%; }
+      th, td { padding: 10px 11px; font-size: 0.92rem; }
+      .footer-nav { flex-direction: column; }
+      .footer-nav button { width: 100%; }
+      .status-row { margin-top: 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-topbar">
+    <button id="menuToggle">☰ Pages</button>
+    <div class="mobile-title">Hospital RDD Response Protocol</div>
+    <button onclick="window.scrollTo({ top: 0, behavior: 'smooth' })">↑ Top</button>
+  </div>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <h1>Hospital Emergency Response to Radiological Dispersal Device Exposure</h1>
+        <p>Responsive multi-page protocol for dirty bomb hospital management, designed for desktop and mobile viewing with a clean, teaching-focused interface.</p>
+        <div class="quick">
+          <div class="pill">Mobile friendly</div>
+          <div class="pill">PC friendly</div>
+          <div class="pill">Stepwise logic</div>
+          <div class="pill">Animated design</div>
+        </div>
+      </div>
+
+      <div class="nav-label">Protocol Pages</div>
+      <button class="nav-btn active" data-page="0">1. Overview & Principles</button>
+      <button class="nav-btn" data-page="1">2. Activation & Command</button>
+      <button class="nav-btn" data-page="2">3. Triage & Arrival Flow</button>
+      <button class="nav-btn" data-page="3">4. Decontamination Workflow</button>
+      <button class="nav-btn" data-page="4">5. Clean ED Clinical Care</button>
+      <button class="nav-btn" data-page="5">6. Radiation Assessment & Treatment</button>
+      <button class="nav-btn" data-page="6">7. Staff Safety, Security & Logistics</button>
+      <button class="nav-btn" data-page="7">8. Disposition, Recovery & Checklist</button>
+    </aside>
+
+    <main class="main">
+      <div class="container">
+        <div class="status-row">
+          <div class="status-chip">Simple language</div>
+          <div class="status-chip">Ultra-detailed content</div>
+          <div class="status-chip">Multi-page navigation</div>
+          <div class="status-chip">Accordion sections</div>
+          <div class="status-chip">Decision support layout</div>
+        </div>
+
+        <section class="page active">
+          <div class="hero">
+            <div class="eyebrow">Page 1 • Overview and core operating principles</div>
+            <h2>Hospital protocol for a radiological dispersal device incident</h2>
+            <p>This protocol organizes hospital response after a dirty bomb incident into the simplest possible sequence: activate command, separate contaminated from clean pathways, save lives first, decontaminate when feasible, assess for radiation-related injury, protect staff and infrastructure, and move patients safely toward discharge, admission, or specialist follow-up. The design is intentionally practical and suitable for emergency preparedness teaching.</p>
+            <div class="protocol-ribbon">
+              <div class="box">Activate</div>
+              <div class="box">Separate</div>
+              <div class="box">Triage</div>
+              <div class="box">Decontaminate</div>
+              <div class="box">Treat</div>
+              <div class="box">Recover</div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi"><div class="label">Primary aim</div><div class="value">Save life</div><div class="tiny">Conventional trauma, airway, hemorrhage, burns, and shock remain first priorities.</div></div>
+            <div class="kpi"><div class="label">Second aim</div><div class="value">Contain spread</div><div class="tiny">Prevent contaminated patients, clothing, and equipment from entering clean care areas uncontrolled.</div></div>
+            <div class="kpi"><div class="label">Third aim</div><div class="value">Protect staff</div><div class="tiny">Match PPE, workflow, and staffing rotation to operational zone and exposure risk.</div></div>
+            <div class="kpi"><div class="label">Fourth aim</div><div class="value">Organize care</div><div class="tiny">Use a defined pathway so every patient moves through the correct zone at the correct time.</div></div>
+          </div>
+
+          <div class="grid two section-gap">
+            <div class="card">
+              <h3>What a dirty bomb usually means for the hospital</h3>
+              <ul>
+                <li>Most early emergencies are caused by blast effects, penetrating trauma, burns, smoke inhalation, panic, and crowd surge.</li>
+                <li>Radiation may create contamination and long-term risk, but it does not replace routine emergency medicine priorities.</li>
+                <li>Many patients may self-present before full prehospital warning reaches the hospital.</li>
+                <li>The hospital must run trauma care and contamination control at the same time.</li>
+              </ul>
+              <div class="callout warn"><strong>Core message:</strong> critical trauma care should not be dangerously delayed just to complete perfect decontamination.</div>
+            </div>
+            <div class="card">
+              <h3>One-direction patient flow</h3>
+              <div class="flow">
+                <div class="flow-box">Notification</div>
+                <div class="arrow">→</div>
+                <div class="flow-box">Command activation</div>
+                <div class="arrow">→</div>
+                <div class="flow-box">External triage</div>
+                <div class="arrow">→</div>
+                <div class="flow-box">Decon or resuscitation</div>
+                <div class="arrow">→</div>
+                <div class="flow-box">Clean ED</div>
+                <div class="arrow">→</div>
+                <div class="flow-box">Disposition</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion section-gap">
+            <details open>
+              <summary>Operational principles everyone should remember <span class="summary-icon">+</span></summary>
+              <div class="details-body">
+                <ul>
+                  <li>Separate hot, warm, and cold zones early.</li>
+                  <li>Use the outside of the hospital as much as possible for first screening and decontamination.</li>
+                  <li>Do not allow uncontrolled entry into the emergency department.</li>
+                  <li>Document contamination status as carefully as vital signs.</li>
+                  <li>Expect many minimally injured or anxious patients.</li>
+                  <li>Use simple signs, visible security, and staff briefings to reduce chaos.</li>
+                </ul>
+              </div>
+            </details>
+            <details>
+              <summary>Suggested physical zones <span class="summary-icon">+</span></summary>
+              <div class="details-body">
+                <table>
+                  <thead><tr><th>Zone</th><th>Purpose</th><th>Who enters</th></tr></thead>
+                  <tbody>
+                    <tr><td>Hot or contaminated receiving zone</td><td>Initial reception of potentially contaminated arrivals.</td><td>PPE-equipped staff only.</td></tr>
+                    <tr><td>Warm zone</td><td>Decontamination, repeat survey, controlled transfer.</td><td>Decon team, triage team, selected support staff.</td></tr>
+                    <tr><td>Cold or clean zone</td><td>Routine ED, imaging, inpatient care, administration.</td><td>Patients only after controlled clearance or medically necessary adapted transfer.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+
+          <div class="footer-nav">
+            <span></span>
+            <button onclick="goToPage(1)">Next page →</button>
+          </div>
+        </section>
+
+        <section class="page">
+          <div class="hero">
+            <div class="eyebrow">Page 2 • Activation and hospital incident command</div>
+            <h2>Activate early and divide responsibility clearly</h2>
+            <p>The most important early action is not equipment. It is command clarity. If multiple teams work without defined roles, contaminated patients may enter clean areas, essential supplies may be misplaced, and communication may fail. This page gives the opening command structure in the simplest form.</p>
+          </div>
+
+          <div class="grid two">
+            <div class="card">
+              <h3>First 10 operational actions</h3>
+              <div class="step"><div class="step-num">1</div><div><h4>Receive warning</h4><p>Confirm time, event location, estimated number of casualties, suspected radiological involvement, and expected arrival pattern.</p></div></div>
+              <div class="step"><div class="step-num">2</div><div><h4>Activate incident command</h4><p>Open hospital disaster command and notify the emergency department, radiation safety, security, logistics, facilities, communications, laboratory, imaging, and administration.</p></div></div>
+              <div class="step"><div class="step-num">3</div><div><h4>Secure entrances</h4><p>Keep one designated receiving route for potentially contaminated casualties. Prevent bypass into clean corridors.</p></div></div>
+              <div class="step"><div class="step-num">4</div><div><h4>Open exterior triage and decontamination area</h4><p>Use tents, ambulance bay, or a separated outdoor approach if possible.</p></div></div>
+              <div class="step"><div class="step-num">5</div><div><h4>Deploy PPE and detection equipment</h4><p>Move survey meters, labels, waste bags, linens, privacy screens, and communication devices to the warm zone.</p></div></div>
+            </div>
+            <div class="card">
+              <h3>Command roles</h3>
+              <table>
+                <thead><tr><th>Role</th><th>Main duty</th></tr></thead>
+                <tbody>
+                  <tr><td>Incident commander</td><td>Overall decisions, external coordination, escalation, priorities.</td></tr>
+                  <tr><td>ED clinical lead</td><td>Triage rules, resuscitation decisions, patient flow into clinical care.</td></tr>
+                  <tr><td>Radiation safety lead</td><td>Contamination control, detector use, zone advice, staff exposure oversight.</td></tr>
+                  <tr><td>Operations lead</td><td>Keeps the system moving from arrival to decon to treatment.</td></tr>
+                  <tr><td>Logistics lead</td><td>PPE, water, waste containment, clean clothing, staffing support, equipment.</td></tr>
+                  <tr><td>Security lead</td><td>Access control, crowd control, media perimeter, route protection.</td></tr>
+                  <tr><td>Communications officer</td><td>Verified messaging to staff, authorities, families, and media.</td></tr>
+                </tbody>
+              </table>
+              <div class="callout safe"><strong>Simple rule:</strong> one person leads the whole operation, but each critical function has a named owner.</div>
+            </div>
+          </div>
+
+          <div class="grid two section-gap">
+            <div class="card">
+              <h3>Immediate supply bundle</h3>
+              <ul>
+                <li>PPE appropriate to local policy for triage and decontamination staff.</li>
+                <li>Handheld radiation survey equipment with charged batteries.</li>
+                <li>Contaminated clothing bags, labels, markers, chain-of-custody forms if required.</li>
+                <li>Soap, water, towels, blankets, gowns, screens, stretchers, disposable sheets.</li>
+                <li>Communication devices and visual signage.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>What command should decide immediately</h3>
+              <div class="decision">
+                <div class="node"><strong>Will casualties arrive within minutes?</strong> If yes, open exterior receiving now and simplify setup later.</div>
+                <div class="node"><strong>Are self-referrals likely?</strong> If yes, move security and signage to public entrances immediately.</div>
+                <div class="node"><strong>Is the hospital expecting many ambulatory patients?</strong> If yes, create a separate line for walking wounded and worried-well screening.</div>
+                <div class="node"><strong>Is local specialist radiation support limited?</strong> If yes, establish remote consultation line early.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer-nav">
+            <button onclick="goToPage(0)">← Previous</button>
+            <button onclick="goToPage(2)">Next page →</button>
+          </div>
+        </section>
+
+        <section class="page">
+          <div class="hero">
+            <div class="eyebrow">Page 3 • Triage and patient arrival logic</div>
+            <h2>Who goes where, and how fast</h2>
+            <p>Triage in a dirty bomb incident is about two questions asked at the same time: is this patient clinically unstable, and is this patient contaminated or likely contaminated. The pathway must answer both quickly.</p>
+          </div>
+
+          <div class="grid two">
+            <div class="card">
+              <h3>Fast triage algorithm</h3>
+              <div class="step"><div class="step-num">1</div><div><h4>Check life threat first</h4><p>Airway compromise, respiratory failure, severe bleeding, shock, severe burns, tension pneumothorax, reduced consciousness, unstable trauma.</p></div></div>
+              <div class="step"><div class="step-num">2</div><div><h4>If unstable</h4><p>Move to controlled resuscitation pathway with contamination precautions. Do not wait for complete survey before life-saving intervention.</p></div></div>
+              <div class="step"><div class="step-num">3</div><div><h4>If stable</h4><p>Direct to exterior radiation triage and decontamination pathway.</p></div></div>
+              <div class="step"><div class="step-num">4</div><div><h4>Record essential exposure history</h4><p>Distance from blast, time since event, indoor or outdoor location, visible dust, inhalation possibility, wounds contaminated with debris.</p></div></div>
+            </div>
+            <div class="card">
+              <h3>Minimum intake data</h3>
+              <table>
+                <thead><tr><th>Data block</th><th>What to capture</th></tr></thead>
+                <tbody>
+                  <tr><td>Clinical</td><td>Vitals, mental status, injuries, burns, respiratory symptoms, vomiting, pain, hemorrhage.</td></tr>
+                  <tr><td>Exposure</td><td>Blast proximity, dust contact, enclosed-space exposure, wound contamination, suspected ingestion or inhalation.</td></tr>
+                  <tr><td>Contamination</td><td>Visible debris, clothing contamination, detector result if available, decon status.</td></tr>
+                  <tr><td>Operational</td><td>Arrival time, triage category, transfer zone, stretcher or ambulatory status.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid three section-gap">
+            <div class="card">
+              <h3>Immediate category</h3>
+              <p>Critical trauma or physiology instability. Go to controlled resuscitation now, contamination managed around life-saving care.</p>
+            </div>
+            <div class="card">
+              <h3>Urgent contaminated category</h3>
+              <p>Stable enough for decontamination, but still needs early medical review after decon.</p>
+            </div>
+            <div class="card">
+              <h3>Minimal or worried-well category</h3>
+              <p>Low-acuity patients, high anxiety group, may require survey, reassurance, discharge instruction, or observation area.</p>
+            </div>
+          </div>
+
+          <div class="accordion section-gap">
+            <details open>
+              <summary>Red flags that deserve more attention <span class="summary-icon">+</span></summary>
+              <div class="details-body">
+                <ul>
+                  <li>Very early vomiting after significant exposure history.</li>
+                  <li>Heavy dust exposure in an enclosed area.</li>
+                  <li>Embedded debris in wounds.</li>
+                  <li>Respiratory symptoms after smoke and particulate inhalation.</li>
+                  <li>Cluster of similarly exposed patients with rapid symptom onset.</li>
+                </ul>
+              </div>
+            </details>
+            <details>
+              <summary>What not to let delay triage <span class="summary-icon">+</span></summary>
+              <div class="details-body">
+                <ul>
+                  <li>Do not wait for perfect radiological confirmation before separating dirty and clean routes.</li>
+                  <li>Do not keep unstable patients outside while building a full decon line.</li>
+                  <li>Do not let crowd pressure or media presence disrupt controlled entry.</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+
+          <div class="footer-nav">
+            <button onclick="goToPage(1)">← Previous</button>
+            <button onclick="goToPage(3)">Next page →</button>
+          </div>
+        </section>
+
+        <section class="page">
+          <div class="hero">
+            <div class="eyebrow">Page 4 • Decontamination workflow</div>
+            <h2>Reduce contamination without losing clinical momentum</h2>
+            <p>Decontamination is most effective when it is structured, calm, respectful, and fast. The goal is not to achieve perfect laboratory purity. The goal is to reduce contamination enough to protect staff, equipment, and the hospital while keeping care moving.</p>
+          </div>
+
+          <div class="grid two">
+            <div class="card">
+              <h3>Standard sequence</h3>
+              <div class="timeline">
+                <div class="timeline-item"><strong>1. Remove clothing and belongings</strong><br>Carefully remove outer layers and contaminated items. Bag, label, isolate, and document.</div>
+                <div class="timeline-item"><strong>2. Initial focused survey</strong><br>Use detection equipment if available to identify high-contamination areas, especially hands, hair, face, wounds, and shoes.</div>
+                <div class="timeline-item"><strong>3. Soap and water wash</strong><br>Use lukewarm water and mild soap. Avoid harsh scrubbing that damages skin and may increase absorption risk.</div>
+                <div class="timeline-item"><strong>4. Wound and eye care</strong><br>Irrigate eyes promptly if exposed. Cover or irrigate contaminated wounds carefully. Preserve removed fragments safely if required.</div>
+                <div class="timeline-item"><strong>5. Repeat survey and transfer</strong><br>Reassess. If acceptable for transfer, move patient to clean zone with clean covering and documented status.</div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Special populations and special situations</h3>
+              <ul>
+                <li><strong>Unstable trauma:</strong> limited or dry decontamination may occur around resuscitation instead of full shower-based process.</li>
+                <li><strong>Children:</strong> avoid separation from caregivers where possible, maintain warmth and dignity.</li>
+                <li><strong>Older or dependent adults:</strong> provide extra staff support for mobility, privacy, and communication.</li>
+                <li><strong>Hypothermia risk:</strong> keep warm environment ready and move quickly through wet decon steps.</li>
+                <li><strong>Large casualty volume:</strong> use self-decontamination lanes for ambulatory patients with strong visual instruction.</li>
+              </ul>
+              <div class="callout danger"><strong>Never delay</strong> airway control, catastrophic hemorrhage control, or other life-saving procedures just to finish full decontamination first.</div>
+            </div>
+          </div>
+
+          <div class="grid two section-gap">
+            <div class="card">
+              <h3>Decontamination setup checklist</h3>
+              <table>
+                <thead><tr><th>Item</th><th>Why it matters</th></tr></thead>
+                <tbody>
+                  <tr><td>Single entry and single exit</td><td>Prevents random crossover between dirty and clean movement.</td></tr>
+                  <tr><td>Privacy screens</td><td>Improves cooperation and preserves dignity.</td></tr>
+                  <tr><td>Waste bags and labels</td><td>Essential for contaminated clothing and disposable supplies.</td></tr>
+                  <tr><td>Water and drying supplies</td><td>Allows safe, practical washing and transfer.</td></tr>
+                  <tr><td>Zone signage</td><td>Reduces staff confusion and crowd misdirection.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card">
+              <h3>Simple decision pathway</h3>
+              <div class="decision">
+                <div class="node"><strong>Patient can walk and follow commands</strong> Use guided self-decontamination lane.</div>
+                <div class="node"><strong>Patient cannot walk but is stable</strong> Use assisted stretcher decontamination lane.</div>
+                <div class="node"><strong>Patient is unstable</strong> Move to critical care route with minimum practical contamination control.</div>
+                <div class="node"><strong>Patient already entered clean zone accidentally</strong> Isolate area, limit spread, notify radiation safety, continue care without panic.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer-nav">
+            <button onclick="goToPage(2)">← Previous</button>
+            <button onclick="goToPage(4)">Next page →</button>
+          </div>
+        </section>
+
+        <section class="page">
+          <div class="hero">
+            <div class="eyebrow">Page 5 • Clean emergency department clinical care</div>
+            <h2>Standard emergency medicine still drives survival</h2>
+            <p>Once the patient reaches the clean treatment space, routine emergency and trauma care becomes central again. Radiation-related thinking continues, but it does not replace airway, breathing, circulation, burns, sepsis prevention, imaging, pain control, and good documentation.</p>
+          </div>
+
+          <div class="grid two">
+            <div class="card">
+              <h3>Clinical priorities after controlled transfer</h3>
+              <ol>
+                <li>Primary survey, resuscitation, and stabilization.</li>
+                <li>Hemorrhage control, fracture stabilization, burn care, analgesia, respiratory support, and wound management.</li>
+                <li>Laboratory work and imaging based on injuries and symptoms.</li>
+                <li>Review exposure history and contamination data again in a calmer environment.</li>
+                <li>Ask whether internal contamination is possible and whether specialist help is needed.</li>
+              </ol>
+              <div class="callout safe"><strong>Important:</strong> many patients will need ordinary emergency care plus a smaller layer of radiation-aware precautions.</div>
+            </div>
+            <div class="card">
+              <h3>Clinical clues that raise radiation concern</h3>
+              <ul>
+                <li>Exposure close to source with significant dust or fragment contact.</li>
+                <li>Repeated vomiting, concerning symptom pattern, or unexpected decline after exposure.</li>
+                <li>Severe skin contamination or contaminated wounds.</li>
+                <li>Possible ingestion or inhalation of radioactive particulate material.</li>
+                <li>Multiple casualties from the same location with similar symptoms.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="grid three section-gap">
+            <div class="card">
+              <h3>Documentation block</h3>
+              <p>Arrival time, zone pathway, detector findings, decontamination status, clothing bag reference, major injuries, key symptoms, interventions, disposition plan.</p>
+            </div>
+            <div class="card">
+              <h3>Imaging and procedures</h3>
+              <p>Use clinically indicated imaging, but protect transport routes and equipment if contamination is still a concern.</p>
+            </div>
+            <div class="card">
+              <h3>Team communication</h3>
+              <p>Every handover should include both clinical status and contamination status.</p>
+            </div>
+          </div>
+
+          <div class="accordion section-gap">
+            <details open>
+              <summary>Key handover sentence format <span class="summary-icon">+</span></summary>
+              <div class="details-body">
+                <p>Use a simple structure: “This is a blast-exposed patient with [injury severity], currently [stable or unstable], decontamination status is [not started, partial, completed], contamination concern is [low, moderate, high], and next step is [resuscitation, imaging, admission, specialist radiation assessment].”</p>
+              </div>
+            </details>
+            <details>
+              <summary>Common pitfalls in the clean ED <span class="summary-icon">+</span></summary>
+              <div class="details-body">
+                <ul>
+                  <li>Forgetting to record decon status once inside the ED.</li>
+                  <li>Letting fear of radiation distract from shock, airway failure, or burns.</li>
+                  <li>Sending the patient to imaging without route control when contamination remains uncertain.</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+
+          <div class="footer-nav">
+            <button onclick="goToPage(3)">← Previous</button>
+            <button onclick="goToPage(5)">Next page →</button>
+          </div>
+        </section>
+
+        <section class="page">
+          <div class="hero">
+            <div class="eyebrow">Page 6 • Radiation assessment, specialist review, and treatment concepts</div>
+            <h2>After stabilization, decide who needs radiation-focused care</h2>
+            <p>This phase is for patients in whom exposure details, symptom patterns, or contamination findings suggest that a more specialized evaluation is needed. The purpose is to estimate risk, guide monitoring, and identify whether radionuclide-specific measures are relevant under institutional policy.</p>
+          </div>
+
+          <div class="grid two">
+            <div class="card">
+              <h3>What the radiation-focused team does</h3>
+              <ul>
+                <li>Review the exposure story in detail.</li>
+                <li>Interpret contamination and survey information.</li>
+                <li>Guide serial reassessment and laboratory monitoring.</li>
+                <li>Estimate whether internal contamination is plausible.</li>
+                <li>Coordinate with radiation safety, toxicology, public health, and external authorities.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Simple treatment categories</h3>
+              <table>
+                <thead><tr><th>Category</th><th>Main purpose</th></tr></thead>
+                <tbody>
+                  <tr><td>Supportive care</td><td>Fluids, antiemetics, pain control, oxygen, wound care, organ support, and treatment of associated trauma or burns.</td></tr>
+                  <tr><td>Observation and serial review</td><td>Follow symptoms and key tests over time when immediate severe injury is not obvious.</td></tr>
+                  <tr><td>Specialist-directed countermeasure</td><td>Use only when exposure pattern and hospital policy support it.</td></tr>
+                  <tr><td>Transfer or referral</td><td>Needed when the hospital lacks advanced radiation or toxicology support.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid two section-gap">
+            <div class="card">
+              <h3>Examples of countermeasure concepts often discussed in planning</h3>
+              <ul>
+                <li>Potassium iodide in selected iodine-related exposure situations.</li>
+                <li>Prussian blue for selected internal contamination scenarios.</li>
+                <li>DTPA-based therapy in selected radionuclide exposures.</li>
+              </ul>
+              <div class="callout warn"><strong>Important:</strong> this page is operational, not a dosing manual. Final drug selection, timing, and dosing must follow approved hospital, toxicology, nuclear medicine, and radiation safety policies.</div>
+            </div>
+            <div class="card">
+              <h3>Who should trigger specialist discussion</h3>
+              <div class="decision">
+                <div class="node"><strong>Persistent concerning symptoms</strong> Especially repeated vomiting, respiratory issues, or unexplained deterioration after confirmed exposure.</div>
+                <div class="node"><strong>High-risk exposure story</strong> Close source proximity, enclosed-space exposure, severe dust load, or contaminated embedded wounds.</div>
+                <div class="node"><strong>Ongoing positive contamination findings</strong> Particularly when decontamination is incomplete or internal contamination is suspected.</div>
+                <div class="node"><strong>Pregnancy, children, or complex comorbidity</strong> Lower threshold for expert consultation.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion section-gap">
+            <details open>
+              <summary>What should be documented whenever treatment is escalated <span class="summary-icon">+</span></summary>
+              <div class="details-body">
+                <ul>
+                  <li>Reason for specialist escalation.</li>
+                  <li>Exposure narrative used to support concern.</li>
+                  <li>Contamination status and relevant measurements.</li>
+                  <li>Timing and name of consultant or service contacted.</li>
+                  <li>Treatment plan, monitoring plan, and disposition plan.</li>
+                </ul>
+              </div>
+            </details>
+            <details>
+              <summary>Simple way to explain this phase to staff <span class="summary-icon">+</span></summary>
+              <div class="details-body">
+                <p>“Once life threats are controlled and gross contamination is addressed, we decide who may need extra radiation-specific evaluation, extra observation, or specialist-guided countermeasures.”</p>
+              </div>
+            </details>
+          </div>
+
+          <div class="footer-nav">
+            <button onclick="goToPage(4)">← Previous</button>
+            <button onclick="goToPage(6)">Next page →</button>
+          </div>
+        </section>
+
+        <section class="page">
+          <div class="hero">
+            <div class="eyebrow">Page 7 • Staff safety, security, and logistics continuity</div>
+            <h2>Protect the workforce and the facility so the response can continue</h2>
+            <p>A technically correct protocol still fails if staff become frightened, supplies run out, crowd control collapses, or contaminated movement reaches clean wards. This page focuses on the system around patient care.</p>
+          </div>
+
+          <div class="grid two">
+            <div class="card">
+              <h3>Staff safety priorities</h3>
+              <ul>
+                <li>Match PPE to task and zone rather than using one same approach everywhere.</li>
+                <li>Use supervised donning and doffing.</li>
+                <li>Keep staff rotation short in high-burden zones.</li>
+                <li>Provide brief, frequent updates to reduce fear and rumor.</li>
+                <li>Track who worked in contaminated areas and document any incidents.</li>
+              </ul>
+              <div class="callout safe"><strong>Simple workforce principle:</strong> clear information reduces staff anxiety more effectively than vague reassurance.</div>
+            </div>
+            <div class="card">
+              <h3>Security and access priorities</h3>
+              <ul>
+                <li>Lock or supervise nonessential public entrances.</li>
+                <li>Direct all possible contaminated arrivals to one receiving route.</li>
+                <li>Keep media and crowds away from operational lanes.</li>
+                <li>Protect imaging corridors, elevators, ICU access, and operating room routes.</li>
+                <li>Separate family information areas from treatment flow areas.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="grid three section-gap">
+            <div class="card">
+              <h3>Supplies</h3>
+              <p>PPE, detection equipment, batteries, towels, soap, blankets, clean gowns, bags, labels, sheets, water, and replacement staff support items.</p>
+            </div>
+            <div class="card">
+              <h3>People</h3>
+              <p>ED teams, decon teams, transport teams, security, housekeeping, facilities, radiation safety, laboratory, imaging, communications, administration.</p>
+            </div>
+            <div class="card">
+              <h3>Communications</h3>
+              <p>Single verified information channel, repeated briefings, clear signage, authority liaison, family messaging pathway.</p>
+            </div>
+          </div>
+
+          <div class="accordion section-gap">
+            <details open>
+              <summary>Five questions logistics should ask repeatedly <span class="summary-icon">+</span></summary>
+              <div class="details-body">
+                <ol>
+                  <li>Do we still have enough PPE at the receiving and decon areas?</li>
+                  <li>Do we have enough clean linens, gowns, and blankets for transfer?</li>
+                  <li>Can waste and contaminated clothing still be handled safely?</li>
+                  <li>Are staff fatigue and hydration becoming a problem?</li>
+                  <li>Is any route or room now considered compromised and needing cleaning or control?</li>
+                </ol>
+              </div>
+            </details>
+            <details>
+              <summary>Common system failures to prevent <span class="summary-icon">+</span></summary>
+              <div class="details-body">
+                <ul>
+                  <li>Patients bypassing triage and entering main hospital corridors.</li>
+                  <li>Staff using inconsistent PPE between shifts.</li>
+                  <li>No one clearly owning contaminated waste control.</li>
+                  <li>Communication overload with too many unofficial messages.</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+
+          <div class="footer-nav">
+            <button onclick="goToPage(5)">← Previous</button>
+            <button onclick="goToPage(7)">Next page →</button>
+          </div>
+        </section>
+
+        <section class="page">
+          <div class="hero">
+            <div class="eyebrow">Page 8 • Disposition, recovery, and master checklist</div>
+            <h2>Finish safely, document well, and improve the next response</h2>
+            <p>The response is not complete when the last patient leaves the decontamination line. The hospital must close the loop through disposition decisions, environmental recovery, staff debriefing, documentation, and protocol refinement.</p>
+          </div>
+
+          <div class="grid two">
+            <div class="card">
+              <h3>Disposition options</h3>
+              <table>
+                <thead><tr><th>Path</th><th>When appropriate</th></tr></thead>
+                <tbody>
+                  <tr><td>Discharge</td><td>Low-risk patients after screening, counseling, and clear return precautions.</td></tr>
+                  <tr><td>Observation</td><td>Uncertain symptoms, delayed concerns, pending reassessment, or incomplete clarification of exposure significance.</td></tr>
+                  <tr><td>Admission</td><td>Trauma, burns, unstable physiology, persistent symptoms, or need for specialist monitoring.</td></tr>
+                  <tr><td>Transfer</td><td>Need for advanced burn, trauma, radiation medicine, or intensive care resources not available locally.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card">
+              <h3>Recovery priorities</h3>
+              <ul>
+                <li>Identify any contaminated rooms, equipment, and routes needing controlled cleaning.</li>
+                <li>Replenish critical supplies immediately.</li>
+                <li>Record near misses, staff safety concerns, and workflow delays.</li>
+                <li>Debrief leaders and frontline staff separately if needed.</li>
+                <li>Turn lessons learned into a protocol revision log.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card section-gap">
+            <h3>Master checklist for drills or real incidents</h3>
+            <div class="grid two">
+              <div>
+                <ul>
+                  <li>Incident command activated.</li>
+                  <li>Receiving route secured.</li>
+                  <li>Exterior triage area opened.</li>
+                  <li>Decontamination area functional.</li>
+                  <li>Clean ED route protected.</li>
+                  <li>PPE and waste control verified.</li>
+                </ul>
+              </div>
+              <div>
+                <ul>
+                  <li>Clinical handover includes contamination status.</li>
+                  <li>Specialist consultation route established.</li>
+                  <li>Disposition criteria applied consistently.</li>
+                  <li>Environmental follow-up initiated.</li>
+                  <li>After-action review scheduled.</li>
+                  <li>Protocol improvement points documented.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="callout warn"><strong>Best practice for training use:</strong> run this protocol as a drill with timed transitions between pages or sections, then convert observed bottlenecks into a revised local version.</div>
+          </div>
+
+          <div class="card section-gap">
+            <h3>Final note</h3>
+            <p class="tiny">This HTML protocol is built as a high-clarity operational teaching framework. It is intentionally simple in wording while remaining detailed in structure. It should be aligned with your institution’s approved emergency management, radiation safety, toxicology, nuclear medicine, and public health procedures before operational deployment.</p>
+          </div>
+
+          <div class="footer-nav">
+            <button onclick="goToPage(6)">← Previous</button>
+            <button onclick="goToPage(0)">Back to start ↺</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const pages = document.querySelectorAll('.page');
+    const navButtons = document.querySelectorAll('.nav-btn');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const menuToggle = document.getElementById('menuToggle');
+    let currentPage = 0;
+
+    function goToPage(index) {
+      currentPage = index;
+      pages.forEach((page, i) => page.classList.toggle('active', i === index));
+      navButtons.forEach((btn, i) => btn.classList.toggle('active', i === index));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.innerWidth <= 1180) closeSidebar();
+    }
+
+    function openSidebar() {
+      sidebar.classList.add('open');
+      overlay.classList.add('show');
+    }
+
+    function closeSidebar() {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('show');
+    }
+
+    navButtons.forEach((btn, index) => {
+      btn.addEventListener('click', () => goToPage(index));
+    });
+
+    if (menuToggle) {
+      menuToggle.addEventListener('click', () => {
+        if (sidebar.classList.contains('open')) closeSidebar();
+        else openSidebar();
+      });
+    }
+
+    overlay.addEventListener('click', closeSidebar);
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 1180) closeSidebar();
+    });
+  </script>
+</body>
+</html>
